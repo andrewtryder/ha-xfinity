@@ -100,7 +100,7 @@ def validate_and_extract_code(callback_input: str, expected_state: str) -> str:
     raw = callback_input.strip().strip('"').strip("'").strip()
     try:
         parsed = urlparse(raw)
-        params = parse_qs(parsed.query, max_num_fields=32)
+        params = parse_qs(parsed.query, keep_blank_values=True, max_num_fields=32)
     except ValueError:
         raise XfinityInvalidCallbackError("Callback URL is malformed") from None
     expected = urlparse(REDIRECT_URI)
@@ -121,6 +121,7 @@ def validate_and_extract_code(callback_input: str, expected_state: str) -> str:
     states = params.get("state", [])
     if (
         len(states) != 1
+        or not states[0]
         or not states[0].isascii()
         or not hmac.compare_digest(states[0], expected_state)
     ):
@@ -137,7 +138,10 @@ def validate_and_extract_code(callback_input: str, expected_state: str) -> str:
         or not codes[0].startswith("oi-")
         or len(codes[0]) <= 3
         or not codes[0].isascii()
-        or any(character.isspace() or ord(character) < 32 for character in codes[0])
+        or any(
+            character.isspace() or ord(character) < 32 or ord(character) == 127
+            for character in codes[0]
+        )
     ):
         raise XfinityInvalidCallbackError(
             "OAuth authorization code missing or malformed"
@@ -146,10 +150,10 @@ def validate_and_extract_code(callback_input: str, expected_state: str) -> str:
     return codes[0]
 
 
-
 def code_from_callback(url: str, state: str) -> str:
     """Return the authorization code when the callback matches this attempt."""
     return validate_and_extract_code(url, state)
+
 
 def _failed_step(errors: list, data: dict) -> XfinityLoginError:
     reached_password = bool(data.get("typePass"))

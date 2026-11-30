@@ -189,9 +189,13 @@ async def test_async_complete_browser_auth_rejected():
     [
         "code=oi-123&state=%C3%A9",
         "code=oi-123&state=s&state=s",
+        "code=oi-123&state=s&state=",
         "code=oi-123&code=oi-456&state=s",
+        "code=oi-123&code=&state=s",
+        "code=oi-123&state=s&error=",
         "code=oi-&state=s",
         "code=oi-a%0Ab&state=s",
+        "code=oi-a%7Fb&state=s",
         "code=oi-%C3%A9&state=s",
         "error=access_denied&state=wrong",
         "state=s&" + "&".join(f"extra{i}=1" for i in range(32)),
