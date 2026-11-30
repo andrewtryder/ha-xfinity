@@ -59,6 +59,6 @@ jobs:
       - name: Install latest dependencies and run tests
         run: |
           uv venv --python 3.14 .venv-latest
-          uv pip install --python .venv-latest/bin/python --upgrade pytest pytest-cov pytest-socket pytest-homeassistant-custom-component
-          .venv-latest/bin/python -c "from homeassistant.const import __version__; import importlib.metadata as m; print('Latest lane: HA={}, phacc={}'.format(__version__, m.version('pytest-homeassistant-custom-component')))"
+          uv pip install --python .venv-latest/bin/python --upgrade pytest-cov pytest-socket pytest-homeassistant homeassistant
+          .venv-latest/bin/python -c "from homeassistant.const import __version__; import importlib.metadata as m; print('Latest lane: HA={}, pytest-homeassistant={}'.format(__version__, m.version('pytest-homeassistant')))"
           .venv-latest/bin/pytest --disable-socket --allow-unix-socket
