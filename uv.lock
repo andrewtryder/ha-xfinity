@@ -1128,11 +1128,8 @@ source = { virtual = "." }
 dev = [
     { name = "homeassistant" },
     { name = "pre-commit" },
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "pytest-homeassistant" },
-    { name = "pytest-socket" },
     { name = "ruff" },
 ]
 
@@ -1142,11 +1139,8 @@ dev = [
 dev = [
     { name = "homeassistant", specifier = "==2026.11.3" },
     { name = "pre-commit", specifier = "==4.7.0" },
-    { name = "pytest", specifier = ">=8.0.0" },
-    { name = "pytest-asyncio", specifier = ">=1.4.0,<2.0.0" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-homeassistant", specifier = "==2026.11.3" },
-    { name = "pytest-socket", specifier = "==0.8.1" },
     { name = "ruff", specifier = "==0.17.6" },
 ]
 
