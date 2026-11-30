@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.xfinity.api import (
     XfinityAuthError,

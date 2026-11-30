@@ -1,0 +1,30 @@
+name: Generate migration lockfile
+on:
+  push:
+    branches:
+      - fix/migrate-official-ha-test-harness
+    paths:
+      - pyproject.toml
+      - .github/workflows/migration-lock.yml
+
+permissions:
+  contents: write
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Resolve migration lockfile
+        run: uv lock
+      - name: Commit generated lockfile to migration branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add uv.lock
+          git commit -m "chore: regenerate lockfile for official Home Assistant test harness"
+          git push origin HEAD:refs/heads/fix/migrate-official-ha-test-harness
