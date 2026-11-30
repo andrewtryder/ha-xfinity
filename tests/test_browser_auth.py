@@ -182,3 +182,37 @@ async def test_async_complete_browser_auth_rejected():
     ):
         with pytest.raises(XfinityLoginRejected):
             await async_complete_browser_auth(mock_session, auth, callback)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "code=oi-123&state=%C3%A9",
+        "code=oi-123&state=s&state=s",
+        "code=oi-123&code=oi-456&state=s",
+        "code=oi-&state=s",
+        "code=oi-a%0Ab&state=s",
+        "code=oi-%C3%A9&state=s",
+        "error=access_denied&state=wrong",
+        "state=s&" + "&".join(f"extra{i}=1" for i in range(32)),
+    ],
+)
+def test_callback_rejects_ambiguous_or_malformed_parameters(query):
+    with pytest.raises(XfinityInvalidCallbackError):
+        validate_and_extract_code(f"xfinitydigitalhome://auth?{query}", "s")
+
+
+def test_callback_does_not_echo_provider_error_description():
+    with pytest.raises(
+        XfinityInvalidCallbackError, match="OAuth authorization failed"
+    ) as err:
+        validate_and_extract_code(
+            "xfinitydigitalhome://auth?error=other&error_description=private&state=s",
+            "s",
+        )
+    assert "private" not in str(err.value)
+
+
+def test_callback_rejects_malformed_url():
+    with pytest.raises(XfinityInvalidCallbackError, match="malformed"):
+        validate_and_extract_code("xfinitydigitalhome://[invalid?state=s", "s")

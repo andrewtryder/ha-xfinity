@@ -3,18 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import hmac
 import time
-from urllib.parse import parse_qs, urlparse
 
 from aiohttp import ClientSession
 
-from .const import REDIRECT_URI
 from .login import (
     XfinityBrowserSessionExpiredError,
-    XfinityInvalidCallbackError,
     _exchange,
     pkce_authorize_url,
+    validate_and_extract_code,
 )
 
 DEFAULT_BROWSER_AUTH_TIMEOUT_SECONDS = 900.0
@@ -53,47 +50,6 @@ class BrowserAuthorization:
         code = validate_and_extract_code(callback_url, self.state)
         self.consumed = True
         return code, self.verifier, self.activity
-
-
-def validate_and_extract_code(callback_input: str, expected_state: str) -> str:
-    """Validate and extract the authorization code from the complete callback URL."""
-    if not isinstance(callback_input, str) or not callback_input.strip():
-        raise XfinityInvalidCallbackError("Callback URL is empty")
-
-    raw = callback_input.strip().strip('"').strip("'").strip()
-    parsed = urlparse(raw)
-    expected = urlparse(REDIRECT_URI)
-
-    if parsed.scheme != expected.scheme:
-        raise XfinityInvalidCallbackError(
-            f"Callback URL must begin with {expected.scheme}://"
-        )
-
-    if (
-        parsed.netloc != expected.netloc
-        or parsed.path not in ("", "/")
-        or parsed.fragment
-        or parsed.params
-    ):
-        raise XfinityInvalidCallbackError("Callback URL destination is invalid")
-
-    params = parse_qs(parsed.query)
-
-    if "error" in params:
-        error_desc = params.get("error_description", params["error"])
-        raise XfinityInvalidCallbackError(f"OAuth error: {error_desc[0]}")
-
-    states = params.get("state", [])
-    if len(states) != 1 or not hmac.compare_digest(states[0], expected_state):
-        raise XfinityInvalidCallbackError("OAuth state mismatch or missing")
-
-    codes = params.get("code", [])
-    if len(codes) != 1 or not codes[0].startswith("oi-"):
-        raise XfinityInvalidCallbackError(
-            "OAuth authorization code missing or malformed"
-        )
-
-    return codes[0]
 
 
 async def async_complete_browser_auth(
