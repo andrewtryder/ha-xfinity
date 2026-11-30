@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from urllib.parse import parse_qs, urlsplit
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -21,9 +22,14 @@ from custom_components.xfinity.login import (
 
 def test_create_browser_authorization():
     auth = BrowserAuthorization.create(timeout_seconds=300)
-    assert auth.url.startswith("https://xerxes-sub.xerxessecure.com")
-    assert "code_challenge=" in auth.url
-    assert "state=" in auth.url
+    parsed = urlsplit(auth.url)
+    assert parsed.scheme == "https"
+    assert parsed.netloc == "xerxes-sub.xerxessecure.com"
+    assert parsed.path == "/xerxes-ctrl/oauth/authorize"
+    params = parse_qs(parsed.query)
+    assert params["code_challenge"][0]
+    assert params["code_challenge_method"] == ["S256"]
+    assert params["state"] == [auth.state]
     assert auth.verifier
     assert auth.activity
     assert auth.state

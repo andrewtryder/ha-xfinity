@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -101,7 +102,10 @@ async def test_user_flow_browser_success(hass, enable_custom_integrations):
     assert result["step_id"] == "browser_callback"
     assert "authorization_url" in result["description_placeholders"]
     auth_url = result["description_placeholders"]["authorization_url"]
-    assert "https://xerxes-sub.xerxessecure.com" in auth_url
+    parsed = urlsplit(auth_url)
+    assert parsed.scheme == "https"
+    assert parsed.netloc == "xerxes-sub.xerxessecure.com"
+    assert parsed.path == "/xerxes-ctrl/oauth/authorize"
 
     # Step 2: submit callback URL
     tokens_payload = {
