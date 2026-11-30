@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import os
 import secrets
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -91,18 +92,67 @@ def pkce_authorize_url() -> tuple[str, str, str, str]:
     return f"{AUTH_URL}?{query}", verifier, activity, state
 
 
+def validate_and_extract_code(callback_input: str, expected_state: str) -> str:
+    """Validate and extract the authorization code from the complete callback URL."""
+    if not isinstance(callback_input, str) or not callback_input.strip():
+        raise XfinityInvalidCallbackError("Callback URL is empty")
+
+    raw = callback_input.strip().strip('"').strip("'").strip()
+    try:
+        parsed = urlparse(raw)
+        params = parse_qs(parsed.query, keep_blank_values=True, max_num_fields=32)
+    except ValueError:
+        raise XfinityInvalidCallbackError("Callback URL is malformed") from None
+    expected = urlparse(REDIRECT_URI)
+
+    if parsed.scheme != expected.scheme:
+        raise XfinityInvalidCallbackError(
+            f"Callback URL must begin with {expected.scheme}://"
+        )
+
+    if (
+        parsed.netloc != expected.netloc
+        or parsed.path not in ("", "/")
+        or parsed.fragment
+        or parsed.params
+    ):
+        raise XfinityInvalidCallbackError("Callback URL destination is invalid")
+
+    states = params.get("state", [])
+    if (
+        len(states) != 1
+        or not states[0]
+        or not states[0].isascii()
+        or not hmac.compare_digest(states[0], expected_state)
+    ):
+        raise XfinityInvalidCallbackError("OAuth state mismatch or missing")
+
+    if "error" in params:
+        if params["error"] == ["access_denied"]:
+            raise XfinityInvalidCallbackError("OAuth error: access_denied")
+        raise XfinityInvalidCallbackError("OAuth authorization failed")
+
+    codes = params.get("code", [])
+    if (
+        len(codes) != 1
+        or not codes[0].startswith("oi-")
+        or len(codes[0]) <= 3
+        or not codes[0].isascii()
+        or any(
+            character.isspace() or ord(character) < 32 or ord(character) == 127
+            for character in codes[0]
+        )
+    ):
+        raise XfinityInvalidCallbackError(
+            "OAuth authorization code missing or malformed"
+        )
+
+    return codes[0]
+
+
 def code_from_callback(url: str, state: str) -> str:
     """Return the authorization code when the callback matches this attempt."""
-    parsed = urlparse(url)
-    if (parsed.scheme, parsed.netloc) != ("xfinitydigitalhome", "auth"):
-        raise XfinityLoginError("callback rejected")
-    params = parse_qs(parsed.query)
-    if params.get("state") != [state] or not params.get("code"):
-        raise XfinityLoginError("callback rejected")
-    code = params["code"][0]
-    if not code.startswith("oi-"):
-        raise XfinityLoginError("callback rejected")
-    return code
+    return validate_and_extract_code(url, state)
 
 
 def _failed_step(errors: list, data: dict) -> XfinityLoginError:
@@ -136,13 +186,14 @@ async def async_browserless_login(
                 "operationName": "Login",
                 "variables": {"url": authorize_url, "user": username, "pass": password},
             },
+            allow_redirects=False,
             timeout=aiohttp.ClientTimeout(total=120),
         ) as response:
             if response.status == 401:
                 raise BrowserlessError("browserless rejected the api key")
             if response.status == 429:
                 raise BrowserlessError("browserless rate limited")
-            if response.status >= 400:
+            if not 200 <= response.status < 300:
                 raise BrowserlessError(f"browserless returned HTTP {response.status}")
             payload = await response.json(content_type=None)
     except aiohttp.ClientError as err:
@@ -186,6 +237,7 @@ async def _exchange(session, code: str, verifier: str, activity: str) -> dict:
                 "Accept": "application/json",
                 "User-Agent": "Dalvik/2.1.0 (Linux; U; Android 14; SM-G991B)",
             },
+            allow_redirects=False,
             timeout=aiohttp.ClientTimeout(total=20),
         ) as response:
             if response.status in (400, 401):

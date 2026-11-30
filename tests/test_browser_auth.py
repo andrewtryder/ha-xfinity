@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from urllib.parse import parse_qs, urlsplit
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -21,9 +22,14 @@ from custom_components.xfinity.login import (
 
 def test_create_browser_authorization():
     auth = BrowserAuthorization.create(timeout_seconds=300)
-    assert auth.url.startswith("https://xerxes-sub.xerxessecure.com")
-    assert "code_challenge=" in auth.url
-    assert "state=" in auth.url
+    parsed = urlsplit(auth.url)
+    assert parsed.scheme == "https"
+    assert parsed.netloc == "xerxes-sub.xerxessecure.com"
+    assert parsed.path == "/xerxes-ctrl/oauth/authorize"
+    params = parse_qs(parsed.query)
+    assert params["code_challenge"][0]
+    assert params["code_challenge_method"] == ["S256"]
+    assert params["state"] == [auth.state]
     assert auth.verifier
     assert auth.activity
     assert auth.state
@@ -182,3 +188,41 @@ async def test_async_complete_browser_auth_rejected():
     ):
         with pytest.raises(XfinityLoginRejected):
             await async_complete_browser_auth(mock_session, auth, callback)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "code=oi-123&state=%C3%A9",
+        "code=oi-123&state=s&state=s",
+        "code=oi-123&state=s&state=",
+        "code=oi-123&code=oi-456&state=s",
+        "code=oi-123&code=&state=s",
+        "code=oi-123&state=s&error=",
+        "code=oi-&state=s",
+        "code=oi-a%0Ab&state=s",
+        "code=oi-a%7Fb&state=s",
+        "code=oi-%C3%A9&state=s",
+        "error=access_denied&state=wrong",
+        "state=s&" + "&".join(f"extra{i}=1" for i in range(32)),
+    ],
+)
+def test_callback_rejects_ambiguous_or_malformed_parameters(query):
+    with pytest.raises(XfinityInvalidCallbackError):
+        validate_and_extract_code(f"xfinitydigitalhome://auth?{query}", "s")
+
+
+def test_callback_does_not_echo_provider_error_description():
+    with pytest.raises(
+        XfinityInvalidCallbackError, match="OAuth authorization failed"
+    ) as err:
+        validate_and_extract_code(
+            "xfinitydigitalhome://auth?error=other&error_description=private&state=s",
+            "s",
+        )
+    assert "private" not in str(err.value)
+
+
+def test_callback_rejects_malformed_url():
+    with pytest.raises(XfinityInvalidCallbackError, match="malformed"):
+        validate_and_extract_code("xfinitydigitalhome://[invalid?state=s", "s")

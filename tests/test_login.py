@@ -48,6 +48,7 @@ class _Session:
 
     def post(self, url, **kwargs):
         self.calls.append(url)
+        assert kwargs.get("allow_redirects") is False
         if "bql" in url:
             if self.browserless_payload is None:
                 authorize = kwargs["json"]["variables"]["url"]
@@ -205,3 +206,30 @@ async def test_exchange_errors():
             "secret",
             "k" * 20,
         )
+
+
+@pytest.mark.parametrize(
+    "callback",
+    [
+        "xfinitydigitalhome://auth/unexpected?code=oi-123&state=s",
+        "xfinitydigitalhome://auth?code=oi-123&code=oi-456&state=s",
+        "xfinitydigitalhome://auth?error=access_denied&code=oi-123&state=s",
+    ],
+)
+def test_browserless_callback_uses_strict_validation(callback):
+    with pytest.raises(XfinityLoginError):
+        code_from_callback(callback, "s")
+
+
+async def test_browserless_rejects_redirect():
+    session = _Session(browserless_status=307)
+    with pytest.raises(BrowserlessError, match="HTTP 307"):
+        await async_browserless_login(session, "user@example.com", "secret", "k" * 20)
+    assert len(session.calls) == 1
+
+
+async def test_token_exchange_rejects_redirect():
+    session = _Session(token_status=307)
+    with pytest.raises(XfinityTokenExchangeError, match="HTTP 307"):
+        await async_browserless_login(session, "user@example.com", "secret", "k" * 20)
+    assert len(session.calls) == 2

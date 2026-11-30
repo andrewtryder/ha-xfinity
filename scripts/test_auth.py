@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from datetime import date
+from getpass import getpass
 import json
 import os
 from pathlib import Path
@@ -132,7 +133,7 @@ async def complete_browser_handoff() -> None:
 
     print("\n--- Enter Authorization Callback ---")
     try:
-        callback_url = input(
+        callback_url = getpass(
             "Paste complete callback URL (xfinitydigitalhome://auth?code=...&state=...): "
         ).strip()
     except KeyboardInterrupt, EOFError:
@@ -164,7 +165,7 @@ async def complete_browser_handoff() -> None:
             )
             await verify_account_data(session, refresh_token, address)
         except Exception as err:
-            print(f"\n[ERROR] Authentication failed: {err}")
+            print(f"\n[ERROR] Authentication failed: {type(err).__name__}")
             sys.exit(1)
 
 
@@ -201,7 +202,7 @@ async def verify_account_data(
                 outage = await client.async_fetch_outage()
                 print(f"  Outage status:  {outage.get('status')}")
             except Exception as err:
-                print(f"  [WARN] Outage query failed for address '{address}': {err}")
+                print(f"  [WARN] Outage query failed: {type(err).__name__}")
         else:
             print(
                 "  Outage check:   Skipped (set XFINITY_ADDRESS to verify outage endpoint)"
@@ -209,7 +210,7 @@ async def verify_account_data(
 
         print("\nAccount access is verified and ready for Home Assistant.")
     except Exception as err:
-        print(f"\n[ERROR] Account data verification failed: {err}")
+        print(f"\n[ERROR] Account data verification failed: {type(err).__name__}")
         sys.exit(1)
 
 
