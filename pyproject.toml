@@ -8,12 +8,9 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "pytest>=8.0.0",
     "homeassistant==2026.11.3",
     "pytest-homeassistant==2026.11.3",
-    "pytest-asyncio>=1.4.0,<2.0.0",
     "pytest-cov==7.1.0",
-    "pytest-socket==0.8.1",
     "pre-commit==4.7.0",
     "ruff==0.17.6",
 ]

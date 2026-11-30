@@ -9,6 +9,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      home-assistant-test-harness:
+        patterns:
+          - homeassistant
+          - pytest-homeassistant
 
   - package-ecosystem: pre-commit
     directory: /
