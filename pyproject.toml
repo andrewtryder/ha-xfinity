@@ -12,7 +12,7 @@ dev = [
     "pytest-homeassistant==2026.11.3",
     "pytest-cov==7.1.0",
     "pre-commit==4.7.0",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
 ]
 
 [tool.uv]
