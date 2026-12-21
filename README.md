@@ -79,3 +79,5 @@ You can switch authentication methods or update your settings at any time by sel
 ## Support and license
 
 Open a [GitHub issue](https://github.com/andrewtryder/ha-xfinity/issues) for reproducible problems. Review any diagnostic download before sharing it, and never include credentials, tokens, service addresses, or personal billing details. Distributed under the [MIT License](LICENSE).
+
+If this integration is useful to you, you can support its development on [GitHub Sponsors](https://github.com/sponsors/andrewtryder) or [Ko-fi](https://ko-fi.com/andrewtryder).
