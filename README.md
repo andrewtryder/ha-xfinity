@@ -6,6 +6,7 @@ See service outages, monthly internet data usage, and current billing details fo
 
 [![Latest release](https://img.shields.io/github/v/release/andrewtryder/ha-xfinity?style=flat-square)](https://github.com/andrewtryder/ha-xfinity/releases/latest)
 [![Validation on main](https://img.shields.io/github/actions/workflow/status/andrewtryder/ha-xfinity/validate.yml?branch=main&style=flat-square&label=validation)](https://github.com/andrewtryder/ha-xfinity/actions/workflows/validate.yml)
+[![HA compatibility on main](https://github.com/andrewtryder/ha-xfinity/actions/workflows/ha-smoketest.yml/badge.svg?branch=main&event=push)](https://github.com/andrewtryder/ha-xfinity/actions/workflows/ha-smoketest.yml)
 [![License](https://img.shields.io/github/license/andrewtryder/ha-xfinity?style=flat-square)](LICENSE)
 [![HACS custom integration](https://img.shields.io/badge/HACS-Custom-orange?style=flat-square)](https://my.home-assistant.io/redirect/hacs_repository/?owner=andrewtryder&repository=ha-xfinity&category=integration)
 
