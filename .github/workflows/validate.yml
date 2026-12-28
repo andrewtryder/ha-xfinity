@@ -60,5 +60,9 @@ jobs:
         run: |
           uv venv --python 3.14 .venv-latest
           uv pip install --python .venv-latest/bin/python --upgrade pytest-cov pytest-socket pytest-homeassistant homeassistant
+          # Use the Bluetooth API expected by this version of pytest-homeassistant.
+          manifest=(.venv-latest/lib/python*/site-packages/homeassistant/components/bluetooth/manifest.json)
+          bluetooth=$(jq -er '.requirements[] | select(startswith("habluetooth=="))' "${manifest[0]}")
+          uv pip install --python .venv-latest/bin/python "$bluetooth"
           .venv-latest/bin/python -c "from homeassistant.const import __version__; import importlib.metadata as m; print('Latest lane: HA={}, pytest-homeassistant={}'.format(__version__, m.version('pytest-homeassistant')))"
           .venv-latest/bin/pytest --disable-socket --allow-unix-socket
